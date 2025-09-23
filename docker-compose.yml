@@ -1,0 +1,48 @@
+services:
+  # Serviço de Disciplinas - 100% Independente
+  disciplinas-service:
+    build:
+      context: ./disciplinas
+      dockerfile: Dockerfile
+    container_name: disciplinas-service
+    ports:
+      - "8084:8080"
+    volumes:
+      - disciplinas-data:/app/data
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/disciplinas/count"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Serviço de Estudantes - 100% Independente
+  estudantes-service:
+    build:
+      context: ./estudantes
+      dockerfile: Dockerfile
+    container_name: estudantes-service
+    ports:
+      - "8081:8081"
+    volumes:
+      - estudantes-data:/app/data
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - DISCIPLINAS_SERVICE_URL=http://disciplinas-service:8080
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/api/estudantes/count"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+# Volumes para persistência dos dados
+volumes:
+  disciplinas-data:
+    driver: local
+  estudantes-data:
+    driver: local
